@@ -51,15 +51,26 @@ class SidePanelScreenState extends State<SidePanelScreen> {
     widget.onLocaleChanged();
   }
 
+  bool _openingSettings = false;
+  bool _settingsFailed = false;
+
   Future<void> _openIosSettings() async {
-    final uri = Uri.parse('app-settings:');
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(tr(widget.locale, 'couldNotOpenSettings'))),
-        );
-      }
+    if (_openingSettings) return;
+    setState(() => _openingSettings = true);
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse('app-settings:'),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Exception {
+      opened = false;
     }
+    if (!mounted) return;
+    setState(() {
+      _openingSettings = false;
+      _settingsFailed = !opened;
+    });
   }
 
   @override
@@ -110,10 +121,12 @@ class SidePanelScreenState extends State<SidePanelScreen> {
                 style: const TextStyle(color: RootFoxColors.muted),
               ),
               trailing: TextButton(
-                onPressed: _openIosSettings,
+                onPressed: _openingSettings ? null : _openIosSettings,
                 child: Text(tr(locale, 'openSettings')),
               ),
             ),
+            if (_settingsFailed)
+              RootFoxBlockError(message: tr(locale, 'couldNotOpenSettings')),
           ],
           const SizedBox(height: 28),
           _sectionTitle(tr(locale, 'recentHeadlines')),
