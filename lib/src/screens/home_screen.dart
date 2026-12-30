@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rootfox_core/rootfox_core.dart';
 
 import '../i18n.dart';
 import '../models/headline_entry.dart';
@@ -7,6 +8,7 @@ import '../services/screenshot_service.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
+    required this.feedback,
     required this.locale,
     required this.entry,
     required this.isLiked,
@@ -17,6 +19,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenSidePanel,
   });
 
+  final FeedbackSnackBarController feedback;
   final String locale;
   final HeadlineEntry entry;
   final bool isLiked;
@@ -39,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     final locale = widget.locale;
+    final ticket = widget.feedback.begin(widget.entry.id);
     setState(() => _sharing = true);
     try {
       final bytes = await ScreenshotService.capturePng(_captureKey);
@@ -74,9 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Navigator.pop(sheetContext);
                     await ScreenshotService.savePngToGallery(bytes);
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(tr(locale, 'savedToPhotos'))),
-                      );
+                      widget.feedback.confirm(ticket, tr(locale, 'savedToPhotos'));
                     }
                   },
                 ),
@@ -92,18 +94,25 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _refreshHint() {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.black87,
-        shape: BoxShape.circle,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Icon(
-          Icons.refresh,
-          color: widget.blockGenerate ? Colors.white38 : Colors.white,
-          size: 28,
+  Widget _refreshButton(VoidCallback? generate) {
+    final label = tr(widget.locale, 'tooltip.newHeadline');
+    return IconButton.filled(
+      onPressed: generate,
+      icon: Icon(Icons.refresh, semanticLabel: label),
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black87,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: Colors.black87,
+        disabledForegroundColor: Colors.white38,
+        fixedSize: const Size.square(48),
+        iconSize: 28,
+        visualDensity: VisualDensity.standard,
+        shape: const CircleBorder(),
+      ).copyWith(
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? const BorderSide(color: Colors.white, width: 2)
+              : BorderSide.none,
         ),
       ),
     );
@@ -131,15 +140,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final entry = widget.entry;
     final locale = widget.locale;
     final width = MediaQuery.sizeOf(context).width;
+    final generate = widget.blockGenerate ? null : widget.onGenerateNew;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
           RepaintBoundary(
             key: _captureKey,
             child: GestureDetector(
-              onTap: widget.blockGenerate ? null : widget.onGenerateNew,
+              // The button owns the semantic action; background taps still work.
+              excludeFromSemantics: true,
+              onTap: generate,
               child: Container(
                 width: double.infinity,
                 height: double.infinity,
@@ -158,32 +170,32 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _headlineText(
-                          entry.person,
-                          padding: const EdgeInsets.only(
-                            top: 40,
-                            bottom: 10,
-                            left: 20,
-                            right: 20,
+                        Semantics(
+                          container: true,
+                          liveRegion: true,
+                          excludeSemantics: true,
+                          label: '${entry.person} ${entry.action} ${entry.conclusion}'
+                              .trim(),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _headlineText(
+                                entry.person,
+                                padding: const EdgeInsets.only(
+                                  top: 40,
+                                  bottom: 10,
+                                  left: 20,
+                                  right: 20,
+                                ),
+                              ),
+                              _headlineText(entry.action),
+                              _headlineText(entry.conclusion),
+                            ],
                           ),
                         ),
-                        _headlineText(entry.action),
-                        _headlineText(
-                          entry.conclusion,
-                          padding: const EdgeInsets.only(
-                            bottom: 10,
-                            left: 20,
-                            right: 20,
-                          ),
-                        ),
-                        IgnorePointer(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              left: 20,
-                              bottom: 20,
-                            ),
-                            child: _refreshHint(),
-                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 20, bottom: 20),
+                          child: _refreshButton(generate),
                         ),
                       ],
                     ),
@@ -201,10 +213,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      tooltip: tr(locale, 'tooltip.likedHeadlines'),
                       onPressed: widget.onOpenFavorites,
-                      icon: const Icon(
-                        Icons.chevron_left,
+                      icon: Icon(
+                        Icons.bookmarks_outlined,
+                        semanticLabel: tr(locale, 'tooltip.likedHeadlines'),
                         color: Colors.white,
                         size: 32,
                       ),
@@ -213,14 +225,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: widget.isLiked
-                              ? tr(locale, 'tooltip.unlike')
-                              : tr(locale, 'tooltip.like'),
                           onPressed: widget.onToggleLike,
                           icon: Icon(
                             widget.isLiked
                                 ? Icons.favorite
                                 : Icons.favorite_border,
+                            semanticLabel: widget.isLiked
+                                ? tr(locale, 'tooltip.unlike')
+                                : tr(locale, 'tooltip.like'),
                             color: widget.isLiked
                                 ? Colors.redAccent
                                 : Colors.white,
@@ -228,10 +240,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         IconButton(
-                          tooltip: tr(locale, 'tooltip.share'),
                           onPressed: _sharing ? null : shareHeadline,
                           icon: Icon(
                             _sharing ? Icons.hourglass_top : Icons.share,
+                            semanticLabel: tr(locale, 'tooltip.share'),
                             color: Colors.white,
                             size: 28,
                           ),
@@ -239,10 +251,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     IconButton(
-                      tooltip: tr(locale, 'tooltip.historySettings'),
                       onPressed: widget.onOpenSidePanel,
-                      icon: const Icon(
-                        Icons.chevron_right,
+                      icon: Icon(
+                        Icons.menu,
+                        semanticLabel: tr(locale, 'tooltip.historySettings'),
                         color: Colors.white,
                         size: 32,
                       ),
@@ -254,6 +266,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+    return FeedbackSnackBarScope(
+      controller: widget.feedback,
+      bottomClearance: kMinInteractiveDimension + 12,
+      child: scaffold,
     );
   }
 }

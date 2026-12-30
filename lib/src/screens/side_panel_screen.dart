@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:rootfox_core/rootfox_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../i18n.dart';
@@ -66,10 +67,10 @@ class SidePanelScreenState extends State<SidePanelScreen> {
     final locale = widget.locale;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: RootFoxColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF121212),
-        foregroundColor: Colors.white,
+        backgroundColor: RootFoxColors.bg,
+        foregroundColor: RootFoxColors.ink,
         title: Text(tr(locale, 'app.title')),
         automaticallyImplyLeading: false,
       ),
@@ -102,11 +103,11 @@ class SidePanelScreenState extends State<SidePanelScreen> {
                 locale == 'ru'
                     ? tr(locale, 'language.ru')
                     : tr(locale, 'language.en'),
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: RootFoxColors.ink),
               ),
               subtitle: Text(
                 tr(locale, 'language.iosHint'),
-                style: const TextStyle(color: Colors.white60),
+                style: const TextStyle(color: RootFoxColors.muted),
               ),
               trailing: TextButton(
                 onPressed: _openIosSettings,
@@ -120,23 +121,23 @@ class SidePanelScreenState extends State<SidePanelScreen> {
           if (_history.isEmpty)
             Text(
               tr(locale, 'noHeadlinesYet'),
-              style: const TextStyle(color: Colors.white60),
+              style: const TextStyle(color: RootFoxColors.muted),
             )
           else
             ..._history.map(
               (entry) => Card(
-                color: const Color(0xFF1E1E1E),
+                color: RootFoxColors.surface,
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
                   title: Text(
                     entry.preview,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(color: RootFoxColors.ink, fontSize: 14),
                   ),
                   subtitle: Text(
                     _formatTime(entry.createdAt),
-                    style: const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: const TextStyle(color: RootFoxColors.muted, fontSize: 12),
                   ),
                   onTap: () => widget.onSelectEntry(entry),
                 ),
@@ -151,7 +152,7 @@ class SidePanelScreenState extends State<SidePanelScreen> {
     return Text(
       text,
       style: const TextStyle(
-        color: Colors.white,
+        color: RootFoxColors.ink,
         fontSize: 18,
         fontWeight: FontWeight.w700,
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rootfox_core/rootfox_core.dart';
 
 import '../i18n.dart';
 import '../models/headline_entry.dart';
@@ -48,10 +49,10 @@ class FavoritesScreenState extends State<FavoritesScreen> {
     final locale = widget.locale;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF121212),
+      backgroundColor: RootFoxColors.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF121212),
-        foregroundColor: Colors.white,
+        backgroundColor: RootFoxColors.bg,
+        foregroundColor: RootFoxColors.ink,
         title: Text(tr(locale, 'liked')),
         automaticallyImplyLeading: false,
       ),
@@ -61,23 +62,22 @@ class FavoritesScreenState extends State<FavoritesScreen> {
           if (_favorites.isEmpty)
             Text(
               tr(locale, 'likedEmpty'),
-              style: const TextStyle(color: Colors.white60),
+              style: const TextStyle(color: RootFoxColors.muted),
             )
           else
             ..._favorites.map(
               (entry) => Card(
-                color: const Color(0xFF1E1E1E),
+                color: RootFoxColors.surface,
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
                   title: Text(
                     entry.preview,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(color: RootFoxColors.ink, fontSize: 14),
                   ),
                   trailing: IconButton(
-                    tooltip: tr(locale, 'remove'),
-                    icon: const Icon(Icons.delete_outline, color: Colors.white54),
+                    icon: Icon(Icons.delete_outline, color: RootFoxColors.muted, semanticLabel: tr(locale, 'remove')),
                     onPressed: () => _delete(entry.id),
                   ),
                   onTap: () => widget.onSelectEntry(entry),

@@ -1,8 +1,10 @@
-# mad_news_flutter
+# MadNews
 
-MadNews
+MadNews turns random words into surreal news-style headlines. Generate a headline, like it, keep favorites, browse history and share the result as text or an image. Free, offline, RU/EN.
 
-## Getting Started
+## Development
+
+Check: `scripts/check.sh` (flutter analyze + flutter test).
 
 ### Android signing (local)
 

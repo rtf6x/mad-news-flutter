@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:rootfox_core/ads.dart';
+import 'package:rootfox_core/rootfox_core.dart';
 
 import 'src/generator.dart';
 import 'src/models/headline_entry.dart';
@@ -16,9 +20,14 @@ Future<void> main() async {
 }
 
 class MadNewsApp extends StatefulWidget {
-  const MadNewsApp({super.key, required this.settings});
+  const MadNewsApp({
+    super.key,
+    required this.settings,
+    this.adInvocation = const DisabledAdInvocation(),
+  });
 
   final SettingsService settings;
+  final AdInvocation adInvocation;
 
   @override
   State<MadNewsApp> createState() => _MadNewsAppState();
@@ -26,6 +35,7 @@ class MadNewsApp extends StatefulWidget {
 
 class _MadNewsAppState extends State<MadNewsApp> with WidgetsBindingObserver {
   static const _homePageIndex = 1;
+  final _homeFeedback = FeedbackSnackBarController();
 
   final PageController _pageController =
       PageController(initialPage: _homePageIndex);
@@ -44,7 +54,7 @@ class _MadNewsAppState extends State<MadNewsApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _locale = widget.settings.currentDisplayLocale();
-    _generateInitialEntry();
+    _generateEntry();
   }
 
   @override
@@ -67,23 +77,14 @@ class _MadNewsAppState extends State<MadNewsApp> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _generateInitialEntry() async {
-    final entry = await HeadlineFactory.createRandom(widget.settings);
-    await widget.settings.addToHistory(entry);
-    final liked = await widget.settings.isFavorite(entry.id);
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _activeEntry = entry;
-      _isLiked = liked;
-    });
+  FutureOr<void> _generateNew({bool userInitiated = false}) {
+    if (_blockGenerate) return null;
+    return userInitiated
+        ? widget.adInvocation.run(AdEvent.generate, _generateEntry)
+        : _generateEntry();
   }
 
-  Future<void> _generateNew() async {
-    if (_blockGenerate) {
-      return;
-    }
+  Future<void> _generateEntry() async {
     final entry = await HeadlineFactory.createRandom(widget.settings);
     await widget.settings.addToHistory(entry);
     final liked = await widget.settings.isFavorite(entry.id);
@@ -168,10 +169,7 @@ class _MadNewsAppState extends State<MadNewsApp> with WidgetsBindingObserver {
     return MaterialApp(
       title: 'MadNews',
       locale: Locale(_locale),
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        useMaterial3: true,
-      ),
+      theme: buildRootFoxTheme(),
       home: entry == null
           ? const Scaffold(
               backgroundColor: Colors.black,
@@ -179,6 +177,7 @@ class _MadNewsAppState extends State<MadNewsApp> with WidgetsBindingObserver {
             )
           : PageView(
               controller: _pageController,
+              onPageChanged: (page) => _homeFeedback.active = page == _homePageIndex,
               physics: const BouncingScrollPhysics(),
               children: [
                 FavoritesScreen(
@@ -189,11 +188,12 @@ class _MadNewsAppState extends State<MadNewsApp> with WidgetsBindingObserver {
                   onDelete: _onFavoriteDeleted,
                 ),
                 HomeScreen(
+                  feedback: _homeFeedback,
                   locale: _locale,
                   entry: entry,
                   isLiked: _isLiked,
                   blockGenerate: _blockGenerate,
-                  onGenerateNew: _generateNew,
+                  onGenerateNew: () => _generateNew(userInitiated: true),
                   onToggleLike: _toggleLike,
                   onOpenFavorites: _openFavorites,
                   onOpenSidePanel: _openSidePanel,

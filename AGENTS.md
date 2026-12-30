@@ -20,7 +20,7 @@
 | **Bundle ID** | `cc.rootfox.madnews` |
 | **Team ID (Apple)** | `Q4KD7AC52U` |
 | **Веб-оригинал** | https://rootfox.cc/games/mad-news/ |
-| **Стек** | Flutter 3.7+, Dart, `shared_preferences`, `share_plus`, `url_launcher` |
+| **Стек** | Flutter, Dart SDK ^3.11.0, `rootfox_core` (path `../rootfox-core-flutter`: токены, тема), `shared_preferences`, `share_plus`, `gal`, `url_launcher`, `path_provider` |
 
 ---
 
@@ -69,9 +69,10 @@
 После **любого изменения логики**:
 
 ```bash
-flutter test
-flutter analyze
+scripts/check.sh
 ```
+
+Это единственная команда проверки: `flutter analyze`, затем `flutter test`; ненулевой код выхода при любой ошибке. Если `flutter` нет в PATH, скрипт добавляет `~/flutter/bin`.
 
 
 ---

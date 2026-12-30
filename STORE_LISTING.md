@@ -11,7 +11,7 @@
 | App name (ASC) | MadNews (by RootFox) |
 | Bundle / Application ID | `cc.rootfox.madnews` |
 | Price | **Free** |
-| Primary category | App → Entertainment (или Game → Word) |
+| Primary category | App → Entertainment |
 | Copyright | © 2026 RootFox |
 | Support URL | https://rootfox.cc/ |
 | Marketing URL | https://rootfox.cc/ |
